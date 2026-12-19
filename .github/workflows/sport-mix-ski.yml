@@ -1,0 +1,34 @@
+name: Aktualisiere Sport-Mix mit Ski Alpin
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */4 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sport-mix-ski
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kalender zusammenführen
+        env:
+          SKI_ALPIN_ICS_URL: ${{ secrets.SKI_ALPIN_ICS_URL }}
+        run: python3 scripts/merge_sport_ski.py
+      - name: Änderungen speichern
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sport-mix-ski.ics
+          if git diff --cached --quiet; then
+            echo 'Keine Änderungen.'
+          else
+            git commit -m 'Sport-Mix und Ski Alpin aktualisieren'
+            git push
+          fi
